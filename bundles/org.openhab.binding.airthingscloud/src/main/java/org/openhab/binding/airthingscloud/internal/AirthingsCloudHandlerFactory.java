@@ -51,20 +51,15 @@ public class AirthingsCloudHandlerFactory extends BaseThingHandlerFactory {
 
     @Override
     public boolean supportsThingType(ThingTypeUID thingTypeUID) {
-        return AirthingsCloudBindingConstants.SUPPORTED_THING_TYPES_UIDS.contains(thingTypeUID);
+        return SUPPORTED_THING_TYPES_UIDS.contains(thingTypeUID);
     }
 
     @Override
     protected @Nullable ThingHandler createHandler(Thing thing) {
         ThingTypeUID thingTypeUID = thing.getThingTypeUID();
-        if (thingTypeUID.equals(AIRTHINGSAPI_BRIDGE_TYPE)) {
-            if (thing instanceof Bridge) {
-                return new AirthingsCloudConnectionHandler((Bridge) thing, oAuthFactory, httpClient);
-            } else {
-                return null;
-            }
-
-        } else if (thingTypeUID.equals(AIRTHINGSAPI_THING_TYPE)) {
+        if (AIRTHINGSAPI_BRIDGE_TYPE.equals(thingTypeUID) && thing instanceof Bridge bridge) {
+            return new AirthingsCloudConnectionHandler(bridge, oAuthFactory, httpClient);
+        } else if (AIRTHINGSAPI_THING_TYPE.equals(thingTypeUID)) {
             return new AirthingsCloudThingsHandler(thing);
         }
         return null;

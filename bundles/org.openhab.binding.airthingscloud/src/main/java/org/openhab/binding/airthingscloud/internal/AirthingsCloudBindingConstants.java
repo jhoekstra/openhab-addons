@@ -28,12 +28,21 @@ public class AirthingsCloudBindingConstants {
 
     private static final String BINDING_ID = "airthingscloud";
 
-    // List of all Thing Type UIDs
+    // List of all Thing Type UIDs. The IDs must not change, existing things depend on them.
     public static final ThingTypeUID AIRTHINGSAPI_BRIDGE_TYPE = new ThingTypeUID(BINDING_ID,
             "AirthingsCloudConnectionHandler");
     public static final ThingTypeUID AIRTHINGSAPI_THING_TYPE = new ThingTypeUID(BINDING_ID, "airthings_thing");
     public static final Set<ThingTypeUID> SUPPORTED_THING_TYPES_UIDS = Set.of(AIRTHINGSAPI_BRIDGE_TYPE,
             AIRTHINGSAPI_THING_TYPE);
+
+    // Airthings consumer API
+    public static final String TOKEN_URL = "https://accounts-api.airthings.com/v1/token";
+    public static final String AUTH_URL = "https://accounts.airthings.com/authorize";
+    public static final String API_URL = "https://ext-api.airthings.com/v1/devices";
+    public static final String SCOPE = "read:device:current_values";
+
+    // Thing properties / configuration
+    public static final String PROPERTY_DEVICE_ID = "deviceId";
 
     // Channel IDs
     public static final String CHANNEL_ID_HUMIDITY = "humidity";

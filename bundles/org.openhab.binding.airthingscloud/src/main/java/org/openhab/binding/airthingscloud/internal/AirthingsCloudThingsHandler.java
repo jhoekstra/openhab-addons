@@ -21,18 +21,19 @@ import static org.openhab.core.library.unit.Units.PARTS_PER_BILLION;
 import static org.openhab.core.library.unit.Units.PARTS_PER_MILLION;
 import static org.openhab.core.library.unit.Units.PERCENT;
 
-import java.util.Optional;
+import javax.measure.Unit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.thing.Bridge;
+import org.openhab.core.thing.Channel;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingStatus;
 import org.openhab.core.thing.ThingStatusDetail;
+import org.openhab.core.thing.ThingStatusInfo;
 import org.openhab.core.thing.binding.BaseThingHandler;
-import org.openhab.core.thing.binding.ThingHandler;
 import org.openhab.core.types.Command;
 import org.openhab.core.types.RefreshType;
 import org.openhab.core.types.State;
@@ -41,187 +42,112 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The {@link AirthingsCloudThingsHandler} is responsible§ for representing a Device on Airthings
- * 
+ * The {@link AirthingsCloudThingsHandler} is responsible for representing a Device on Airthings
+ *
  * @author Frieso Aeschbacher - Initial contribution
  */
-
 @NonNullByDefault
 public class AirthingsCloudThingsHandler extends BaseThingHandler {
 
-    private Logger logger = LoggerFactory.getLogger(AirthingsCloudThingsHandler.class);
-    private @Nullable AirthingsCloudConnectionHandler airthingsConnectionHanlder;
-    private String id = "";
-    private AirththingsThingConfig config;
+    private final Logger logger = LoggerFactory.getLogger(AirthingsCloudThingsHandler.class);
+    private String deviceId = "";
+    private @Nullable AirthingsLatestSamples lastSamples;
 
     public AirthingsCloudThingsHandler(Thing thing) {
         super(thing);
-        config = this.getConfigAs(AirththingsThingConfig.class);
-        id = config.deviceId;
-    }
-
-    @Override
-    public void handleCommand(ChannelUID channelUID, Command command) {
-        logger.debug("AirthingThing got command: {} and ChannelUID: {} ", command.toFullString(),
-                channelUID.getIdWithoutGroup());
-        if (command instanceof RefreshType) {
-            updateAndPublishData();
-            return;
-        }
     }
 
     @Override
     public void initialize() {
-        this.id = getConfig().as(AirththingsThingConfig.class).deviceId;
-        if (logger.isDebugEnabled()) {
-            logger.debug("Initialize of AirthingsCloudThingsHandler called. DeviceID = {}", this.id);
+        deviceId = getConfigAs(AirthingsDeviceConfiguration.class).deviceId;
+        lastSamples = null;
+        if (deviceId.isBlank()) {
+            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "Device ID is not configured");
+            return;
         }
-        this.airthingsConnectionHanlder = getBridgeHandler();
-        this.config = getThing().getConfiguration().as(AirththingsThingConfig.class);
-
-        if (airthingsConnectionHanlder != null) {
-            airthingsConnectionHanlder.registerDevice(this.id, getThing().getUID());
-            try {
-                ThingStatus bridgeStatus = airthingsConnectionHanlder.getStatus();
-                if (bridgeStatus == ThingStatus.ONLINE && getThing().getStatus() != ThingStatus.ONLINE) {
-                    updateStatus(ThingStatus.ONLINE, ThingStatusDetail.NONE);
-                } else if (bridgeStatus == ThingStatus.OFFLINE) {
-                    updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.BRIDGE_OFFLINE);
-                }
-            } catch (Exception e) {
-                logger.info("Could not update ThingStatus ", e);
-                updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.BRIDGE_OFFLINE, e.toString());
-            }
-        }
-    }
-
-    /*
-     * Update all Channels with new values
-     */
-    public void updateAndPublishData() {
-
-        getAirQualityData().ifPresent(data -> {
-            getThing().getChannels().stream().filter(channel -> isLinked(channel.getUID().getId())).forEach(channel -> {
-                State state;
-                ChannelUID channelUID = channel.getUID();
-                state = getValue(channelUID.getIdWithoutGroup(), channelUID.getGroupId(), data);
-                if (logger.isDebugEnabled()) {
-                    logger.debug("Channel: {} updated with value {}", channelUID, state);
-                }
-                updateState(channelUID, state);
-            });
-        });
-    }
-
-    /**
-     * Request new air quality data from Airhtings service
-     *
-     * @return an optional air quality data object mapping the JSON response
-     */
-    private Optional<AirththingsThingConfig> getAirQualityData() {
-        logger.debug("getAirQualityData called");
-        AirththingsThingConfig result = null;
-        AirthingsCloudConnectionHandler localConnectionHandler = airthingsConnectionHanlder;
-        if (localConnectionHandler != null) {
-            try {
-                if (!localConnectionHandler.isAuthenticated()) {
-                    localConnectionHandler.authenticate();
-                }
-                result = localConnectionHandler.update(this.id);
-                updateStatus(ThingStatus.ONLINE);
-            } catch (Exception e) {
-                updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.OFFLINE.COMMUNICATION_ERROR, e.getMessage());
-            }
-        }
-        return Optional.ofNullable(result);
-    }
-
-    /*
-     * Gets the ID of this Thing
-     */
-    public String getID() {
-        return this.id;
-    }
-
-    /*
-     * Gets the Value for a channel from the response of Airhtings and updates the channel
-     */
-    private State getValue(String channelId, @Nullable String groupId, AirththingsThingConfig data) {
-        if (logger.isDebugEnabled()) {
-            logger.debug("getValue() called for channel: {}", channelId);
-        }
-        switch (channelId) {
-            case CHANNEL_ID_BATTERY:
-                Number battery = data.battery;
-                return battery != null ? new QuantityType<>(battery, PERCENT) : UnDefType.NULL;
-
-            case CHANNEL_ID_CO2:
-                Number co2 = data.co2;
-                return co2 != null ? new QuantityType<>(co2, PARTS_PER_MILLION) : UnDefType.NULL;
-
-            case CHANNEL_ID_HUMIDITY:
-                Number hum = data.humidity;
-                return hum != null ? new QuantityType<>(hum, PERCENT) : UnDefType.NULL;
-
-            case CHANNEL_ID_TEMPERATURE:
-                Number temperature = data.temp;
-                return temperature != null ? new QuantityType<>(temperature, CELSIUS) : UnDefType.NULL;
-
-            case CHANNEL_ID_PRESSURE:
-                Number pressure = data.pressure;
-                return pressure != null ? new QuantityType<>(pressure, MILLIBAR) : UnDefType.NULL;
-
-            case CHANNEL_ID_TVOC:
-                Number tvoc = data.voc;
-                return tvoc != null ? new QuantityType<>(tvoc, PARTS_PER_BILLION) : UnDefType.NULL;
-
-            case CHANNEL_ID_RADON_ST_AVG:
-                Number rad = data.radonShortTermAvg;
-                return rad != null ? new QuantityType<>(rad, BECQUEREL_PER_CUBIC_METRE) : UnDefType.NULL;
-
-            case CHANNEL_ID_RADON_LT_AVG:
-                Number rad2 = data.radonLongTermAvg;
-                return rad2 != null ? new QuantityType<>(rad2, BECQUEREL_PER_CUBIC_METRE) : UnDefType.NULL;
-
-            case CHANNEL_ID_PM1:
-                Number pm1 = data.pm1;
-                return pm1 != null ? new QuantityType<>(pm1, MICROGRAM_PER_CUBICMETRE) : UnDefType.NULL;
-
-            case CHANNEL_ID_PM25:
-                Number pm25 = data.pm25;
-                // Units.MICROGRAM_PER_CUBICMETRE
-                return pm25 != null ? new QuantityType<>(pm25, MICROGRAM_PER_CUBICMETRE) : UnDefType.NULL;
-
-            default:
-                return UnDefType.NULL;
-        }
-    }
-
-    @Nullable
-    private synchronized AirthingsCloudConnectionHandler getBridgeHandler() {
         Bridge bridge = getBridge();
         if (bridge == null) {
-            logger.info("Required bridge not defined for device {}.", getThing().getUID());
-            return null;
+            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "No bridge configured");
+        } else if (bridge.getStatus() != ThingStatus.ONLINE) {
+            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.BRIDGE_OFFLINE);
         } else {
-            return getBridgeHandler(bridge);
+            updateStatus(ThingStatus.UNKNOWN);
+            scheduler.execute(this::refresh);
+        }
+    }
+
+    @Override
+    public void bridgeStatusChanged(ThingStatusInfo bridgeStatusInfo) {
+        if (bridgeStatusInfo.getStatus() == ThingStatus.ONLINE) {
+            updateStatus(ThingStatus.UNKNOWN);
+            scheduler.execute(this::refresh);
+        } else {
+            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.BRIDGE_OFFLINE);
+        }
+    }
+
+    /*
+     * REFRESH is answered from the last fetched values. Fetching per REFRESH would cost one API call
+     * per linked channel, and the Airthings API is rate limited.
+     */
+    @Override
+    public void handleCommand(ChannelUID channelUID, Command command) {
+        if (command instanceof RefreshType) {
+            AirthingsLatestSamples samples = lastSamples;
+            if (samples != null) {
+                updateState(channelUID, getValue(channelUID.getIdWithoutGroup(), samples));
+            }
         }
     }
 
     /**
-     * Returns the Bridge of this Thing.
+     * Fetches the latest samples from the Airthings API and updates all linked channels.
+     * Called on initialization and periodically by the bridge.
      */
-    @Nullable
-    private synchronized AirthingsCloudConnectionHandler getBridgeHandler(Bridge bridge) {
-        AirthingsCloudConnectionHandler bridgeHandler = null;
-
-        ThingHandler handler = bridge.getHandler();
-        if (handler instanceof AirthingsCloudConnectionHandler) {
-            bridgeHandler = (AirthingsCloudConnectionHandler) handler;
-        } else {
-            logger.info("No available bridge handler found yet. Bridge: {} .", bridge.getUID());
-            bridgeHandler = null;
+    public synchronized void refresh() {
+        Bridge bridge = getBridge();
+        if (bridge == null || !(bridge.getHandler() instanceof AirthingsCloudConnectionHandler bridgeHandler)) {
+            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.BRIDGE_UNINITIALIZED);
+            return;
         }
-        return bridgeHandler;
+        if (bridge.getStatus() != ThingStatus.ONLINE) {
+            return;
+        }
+        try {
+            AirthingsLatestSamples samples = bridgeHandler.getLatestSamples(deviceId);
+            lastSamples = samples;
+            updateStatus(ThingStatus.ONLINE);
+            for (Channel channel : getThing().getChannels()) {
+                ChannelUID channelUID = channel.getUID();
+                if (isLinked(channelUID)) {
+                    State state = getValue(channelUID.getIdWithoutGroup(), samples);
+                    logger.debug("Channel {} updated with value {}", channelUID, state);
+                    updateState(channelUID, state);
+                }
+            }
+        } catch (AirthingsCloudException e) {
+            logger.debug("Reading device {} failed: {}", deviceId, e.getMessage());
+            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
+        }
+    }
+
+    private State getValue(String channelId, AirthingsLatestSamples data) {
+        return switch (channelId) {
+            case CHANNEL_ID_BATTERY -> toState(data.battery, PERCENT);
+            case CHANNEL_ID_CO2 -> toState(data.co2, PARTS_PER_MILLION);
+            case CHANNEL_ID_HUMIDITY -> toState(data.humidity, PERCENT);
+            case CHANNEL_ID_TEMPERATURE -> toState(data.temp, CELSIUS);
+            case CHANNEL_ID_PRESSURE -> toState(data.pressure, MILLIBAR);
+            case CHANNEL_ID_TVOC -> toState(data.voc, PARTS_PER_BILLION);
+            case CHANNEL_ID_RADON_ST_AVG -> toState(data.radonShortTermAvg, BECQUEREL_PER_CUBIC_METRE);
+            case CHANNEL_ID_RADON_LT_AVG -> toState(data.radonLongTermAvg, BECQUEREL_PER_CUBIC_METRE);
+            case CHANNEL_ID_PM1 -> toState(data.pm1, MICROGRAM_PER_CUBICMETRE);
+            case CHANNEL_ID_PM25 -> toState(data.pm25, MICROGRAM_PER_CUBICMETRE);
+            default -> UnDefType.NULL;
+        };
+    }
+
+    private static State toState(@Nullable Double value, Unit<?> unit) {
+        return value != null ? new QuantityType<>(value, unit) : UnDefType.NULL;
     }
 }

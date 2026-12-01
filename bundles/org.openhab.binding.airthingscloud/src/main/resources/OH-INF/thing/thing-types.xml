@@ -45,6 +45,7 @@
 			<channel id="temp" typeId="temp"/>
 			<channel id="voc" typeId="voc"/>
 		</channels>
+		<representation-property>deviceId</representation-property>
 		<config-description>
 			<parameter name="refreshInterval" type="integer" unit="s" min="1">
 				<label>Refresh Interval</label>

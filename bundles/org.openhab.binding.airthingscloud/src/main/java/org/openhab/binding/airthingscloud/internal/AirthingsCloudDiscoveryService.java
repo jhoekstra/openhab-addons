@@ -12,108 +12,74 @@
  */
 package org.openhab.binding.airthingscloud.internal;
 
-import java.time.Instant;
+import static org.openhab.binding.airthingscloud.internal.AirthingsCloudBindingConstants.*;
+
+import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.core.config.discovery.AbstractDiscoveryService;
+import org.openhab.core.config.discovery.AbstractThingHandlerDiscoveryService;
 import org.openhab.core.config.discovery.DiscoveryResultBuilder;
-import org.openhab.core.config.discovery.DiscoveryService;
 import org.openhab.core.thing.ThingUID;
-import org.openhab.core.thing.binding.ThingHandler;
-import org.openhab.core.thing.binding.ThingHandlerService;
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.ServiceScope;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 /**
- * The {@link AirthingsCloudDiscoveryService} is responsible for descovering things of the AirthingAPI
- * 
+ * The {@link AirthingsCloudDiscoveryService} discovers the devices registered with the Airthings account
+ * of a bridge.
+ *
  * @author Frieso Aeschbacher - Initial contribution
  */
-@Component(service = DiscoveryService.class, immediate = true, configurationPid = "discovery.airthingscloud")
+@Component(scope = ServiceScope.PROTOTYPE, service = AirthingsCloudDiscoveryService.class)
 @NonNullByDefault
-public class AirthingsCloudDiscoveryService extends AbstractDiscoveryService
-        implements DiscoveryService, ThingHandlerService {
+public class AirthingsCloudDiscoveryService
+        extends AbstractThingHandlerDiscoveryService<AirthingsCloudConnectionHandler> {
 
     private static final int SEARCH_TIME_SEC = 20;
 
     private final Logger logger = LoggerFactory.getLogger(AirthingsCloudDiscoveryService.class);
 
-    private @Nullable AirthingsCloudConnectionHandler bridgeHandler;
-
-    /**
-     * Construct a {@link AirthingsCloudDiscoveryService}.
-     * 
-     * @author Frieso Aeschbacher - Initial contribution
-     */
     public AirthingsCloudDiscoveryService() {
-        super(AirthingsCloudBindingConstants.SUPPORTED_THING_TYPES_UIDS, SEARCH_TIME_SEC);
-    }
-
-    @Override
-    public void setThingHandler(ThingHandler handler) {
-        if (handler instanceof AirthingsCloudConnectionHandler) {
-            bridgeHandler = (AirthingsCloudConnectionHandler) handler;
-        }
-    }
-
-    @Override
-    public @Nullable ThingHandler getThingHandler() {
-        return bridgeHandler;
+        super(AirthingsCloudConnectionHandler.class, Set.of(AIRTHINGSAPI_THING_TYPE), SEARCH_TIME_SEC, false);
     }
 
     @Override
     protected void startScan() {
-        logger.debug("Starting device scan.");
-        AirthingsCloudConnectionHandler localBridge = bridgeHandler;
-        if (localBridge != null) {
-            JsonArray devices = localBridge.getDevices();
-            if (devices != null) {
-                for (JsonElement deviceElement : devices) {
-                    if (deviceElement.isJsonObject()) {
-                        JsonObject device = deviceElement.getAsJsonObject();
-                        String id = device.get("id").getAsString();
-                        logger.debug("Scan found device {}", id);
-                        createResults(id, localBridge.getThing().getUID());
-                    }
+        ThingUID bridgeUID = thingHandler.getThing().getUID();
+        try {
+            for (JsonObject device : thingHandler.getDevices()) {
+                String id = getString(device, "id");
+                if (id == null || id.isBlank()) {
+                    continue;
                 }
-            } else {
-                logger.debug("Initialize, with empty devices");
-                return;
+                String type = getString(device, "deviceType");
+                JsonElement segment = device.get("segment");
+                String name = segment instanceof JsonObject segmentObject ? getString(segmentObject, "name") : null;
+                String label = "Airthings " + (type != null ? type + " " : "") + (name != null ? name : id);
+                logger.debug("Scan found device {} ({})", id, label);
+                ThingUID thingUID = new ThingUID(AIRTHINGSAPI_THING_TYPE, bridgeUID, id);
+                thingDiscovered(
+                        DiscoveryResultBuilder.create(thingUID).withLabel(label).withProperty(PROPERTY_DEVICE_ID, id)
+                                .withRepresentationProperty(PROPERTY_DEVICE_ID).withBridge(bridgeUID).build());
             }
-        } else {
-            logger.debug("Initialize failed, bridge empty");
-            return;
-        }
-    }
-
-    private void createResults(String id, ThingUID bridgeUID) {
-        ThingUID localAirThing = new ThingUID(AirthingsCloudBindingConstants.AIRTHINGSAPI_THING_TYPE, bridgeUID, id);
-        thingDiscovered(DiscoveryResultBuilder.create(localAirThing).withLabel("Airthing device")
-                .withProperty("deviceId", id).withBridge(bridgeUID).build());
-        logger.debug("Finished device scan.");
-    }
-
-    @Override
-    public void deactivate() {
-        super.deactivate();
-        var bridgeHandler = this.bridgeHandler;
-        if (bridgeHandler != null) {
-            removeOlderResults(Instant.now(), bridgeHandler.getThing().getUID());
+        } catch (AirthingsCloudException e) {
+            logger.debug("Device scan failed: {}", e.getMessage());
         }
     }
 
     @Override
     protected synchronized void stopScan() {
         super.stopScan();
-        var bridgeHandler = this.bridgeHandler;
-        if (bridgeHandler != null) {
-            removeOlderResults(getTimestampOfLastScan(), bridgeHandler.getThing().getUID());
-        }
+        removeOlderResults(getTimestampOfLastScan(), thingHandler.getThing().getUID());
+    }
+
+    private static @Nullable String getString(JsonObject object, String member) {
+        JsonElement element = object.get(member);
+        return element != null && element.isJsonPrimitive() ? element.getAsString() : null;
     }
 }
