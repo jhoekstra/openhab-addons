@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<thing:thing-descriptions bindingId="airthingscloud"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:thing="https://openhab.org/schemas/thing-description/v1.0.0"
+	xsi:schemaLocation="https://openhab.org/schemas/thing-description/v1.0.0 https://openhab.org/schemas/thing-description-1.0.0.xsd">
+
+	<bridge-type id="AirthingsCloudConnectionHandler">
+		<label>Airthings API Server</label>
+		<description>This is a Airthings API Service.</description>
+		<config-description>
+			<parameter name="client_id" type="text" required="true">
+				<label>The clientID given by Airthings API</label>
+				<context>clientID</context>
+				<description>The Client ID given by the Airthings API</description>
+			</parameter>
+			<parameter name="client_secret" type="text" required="true">
+				<label>Client Secret given by Airthings API</label>
+				<context>clientSecret</context>
+				<description>The client secret of the API, given by Airthings</description>
+			</parameter>
+			<parameter name="refresh_interval" type="integer" required="true" min="60" max="999999">
+				<label>Refresh intervall, default is every 10 Minutes</label>
+				<context>refresh</context>
+				<description>The intervall to refresh the values from airthings.com. Do not poll too often.</description>
+				<default>600</default>
+			</parameter>
+		</config-description>
+	</bridge-type>
+
+	<thing-type id="airthings_thing">
+		<supported-bridge-type-refs>
+			<bridge-type-ref id="AirthingsCloudConnectionHandler"/>
+		</supported-bridge-type-refs>
+		<label>AirthingsCloud Binding Thing</label>
+		<description>One Thing to rule them all</description>
+		<channels>
+			<channel id="battery" typeId="battery"/>
+			<channel id="co2" typeId="co2"/>
+			<channel id="humidity" typeId="humidity"/>
+			<channel id="pm1" typeId="pm1"/>
+			<channel id="pm25" typeId="pm25"/>
+			<channel id="pressure" typeId="pressure"/>
+			<channel id="radonShortTermAvg" typeId="radonShortTermAvg"/>
+			<channel id="radonLongTermAvg" typeId="radonLongTermAvg"/>
+			<channel id="temp" typeId="temp"/>
+			<channel id="voc" typeId="voc"/>
+		</channels>
+		<config-description>
+			<parameter name="refreshInterval" type="integer" unit="s" min="1">
+				<label>Refresh Interval</label>
+				<description>Interval the device is polled in sec.</description>
+				<default>600</default>
+				<advanced>true</advanced>
+			</parameter>
+			<parameter name="deviceId" type="text" required="true">
+				<label>The DeviceID of this Thing</label>
+				<description>The Device ID of the Airthings Thing</description>
+			</parameter>
+		</config-description>
+	</thing-type>
+	<channel-type id="battery">
+		<item-type>Number:Dimensionless</item-type>
+		<label>Battery</label>
+		<description>Battery level</description>
+		<state readOnly="true" pattern="%.1f %unit%"/>
+	</channel-type>
+	<channel-type id="pm1">
+		<item-type>Number:Density</item-type>
+		<label>PM1</label>
+		<description>PM1 level, µg/m&#179;</description>
+		<state readOnly="true" pattern="%.1f %unit%"/>
+	</channel-type>
+	<channel-type id="pm25">
+		<item-type>Number:Density</item-type>
+		<label>PM25</label>
+		<description>PM2.5 level, µg/m&#179;</description>
+		<state readOnly="true" pattern="%.1f %unit%"/>
+	</channel-type>
+	<channel-type id="humidity">
+		<item-type>Number:Dimensionless</item-type>
+		<label>Humidity</label>
+		<description>Humidity level</description>
+		<state readOnly="true" pattern="%.1f %%"/>
+	</channel-type>
+	<channel-type id="temp">
+		<item-type>Number:Temperature</item-type>
+		<label>Temperature</label>
+		<description>Temperature</description>
+		<state readOnly="true" pattern="%.1f %unit%"/>
+	</channel-type>
+	<channel-type id="pressure">
+		<item-type>Number:Pressure</item-type>
+		<label>Pressure</label>
+		<description>Pressure</description>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+	<channel-type id="co2">
+		<item-type>Number:Dimensionless</item-type>
+		<label>CO₂ Level</label>
+		<description>Carbon dioxide level</description>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+	<channel-type id="voc">
+		<item-type>Number:Dimensionless</item-type>
+		<label>TVOC Level</label>
+		<description>Total volatile organic compounds</description>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+	<channel-type id="radonShortTermAvg">
+		<item-type>Number:RadiationSpecificActivity</item-type>
+		<label>Radon Short Term Average Level</label>
+		<description>Radon gas level</description>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+	<channel-type id="radonLongTermAvg">
+		<item-type>Number:RadiationSpecificActivity</item-type>
+		<label>Radon Long Term Average Level</label>
+		<description>Radon gas level</description>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+</thing:thing-descriptions>

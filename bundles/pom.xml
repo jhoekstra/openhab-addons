@@ -53,6 +53,7 @@
     <module>org.openhab.binding.airgradient</module>
     <module>org.openhab.binding.airparif</module>
     <module>org.openhab.binding.airq</module>
+    <module>org.openhab.binding.airthingscloud</module>
     <module>org.openhab.binding.airquality</module>
     <module>org.openhab.binding.airvisualnode</module>
     <module>org.openhab.binding.alarmdecoder</module>

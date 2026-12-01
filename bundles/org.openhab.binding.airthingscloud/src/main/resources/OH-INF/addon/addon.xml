@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon:addon id="airthingscloud" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:addon="https://openhab.org/schemas/addon/v1.0.0"
+	xsi:schemaLocation="https://openhab.org/schemas/addon/v1.0.0 https://openhab.org/schemas/addon-1.0.0.xsd">
+
+	<type>binding</type>
+	<name>Airthings Api Binding</name>
+	<description>This extension adds support for Airthings indoor air quality monitor sensors. There are two Bindings: one
+		uses Bluetooth as source of the data, this one uses the provided API of Airthings.com</description>
+
+</addon:addon>
