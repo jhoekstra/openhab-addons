@@ -1,5 +1,5 @@
-/**
- * Copyright (c) 2010-2023 Contributors to the openHAB project
+/*
+ * Copyright (c) 2010-2026 Contributors to the openHAB project
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information.
@@ -24,13 +24,12 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
-import javax.ws.rs.core.HttpHeaders;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.eclipse.jetty.client.HttpClient;
 import org.eclipse.jetty.client.api.ContentResponse;
 import org.eclipse.jetty.client.api.Request;
+import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.http.HttpMethod;
 import org.openhab.core.auth.client.oauth2.AccessTokenResponse;
 import org.openhab.core.auth.client.oauth2.OAuthClientService;
@@ -449,8 +448,8 @@ public class AirthingsCloudConnectionHandler extends BaseBridgeHandler {
             throw new OAuthException("No valid oAuthClientService defined");
         }
         String authorizationHeader = BEARER + oAuthResponse.getAccessToken();
-        return httpClient.newRequest(apiURL + path).header(HttpHeaders.AUTHORIZATION, authorizationHeader)
-                .method(method).timeout(REQUEST_TIMEOUT_SEC, TimeUnit.SECONDS);
+        return httpClient.newRequest(apiURL + path).header(HttpHeader.AUTHORIZATION, authorizationHeader).method(method)
+                .timeout(REQUEST_TIMEOUT_SEC, TimeUnit.SECONDS);
     }
 
     private synchronized void scheduleReinitialize() {

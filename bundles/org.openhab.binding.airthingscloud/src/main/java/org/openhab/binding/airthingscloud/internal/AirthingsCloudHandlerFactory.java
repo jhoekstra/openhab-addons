@@ -1,5 +1,5 @@
-/**
- * Copyright (c) 2010-2023 Contributors to the openHAB project
+/*
+ * Copyright (c) 2010-2026 Contributors to the openHAB project
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information.
@@ -28,7 +28,6 @@ import org.openhab.core.thing.binding.ThingHandlerFactory;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
-import org.osgi.service.http.HttpService;
 
 /**
  * The {@link AirthingsCloudHandlerFactory} is responsible for creating things and thing
@@ -37,7 +36,7 @@ import org.osgi.service.http.HttpService;
  * @author Frieso Aeschbacher - Initial contribution
  */
 @NonNullByDefault
-@Component(configurationPid = "binding. ", service = ThingHandlerFactory.class)
+@Component(configurationPid = "binding.airthingscloud", service = ThingHandlerFactory.class)
 public class AirthingsCloudHandlerFactory extends BaseThingHandlerFactory {
 
     private final HttpClient httpClient;
@@ -45,7 +44,7 @@ public class AirthingsCloudHandlerFactory extends BaseThingHandlerFactory {
 
     @Activate
     public AirthingsCloudHandlerFactory(final @Reference HttpClientFactory factory,
-            final @Reference HttpService httpService, final @Reference OAuthFactory oAuthFactory) {
+            final @Reference OAuthFactory oAuthFactory) {
         this.httpClient = factory.getCommonHttpClient();
         this.oAuthFactory = oAuthFactory;
     }

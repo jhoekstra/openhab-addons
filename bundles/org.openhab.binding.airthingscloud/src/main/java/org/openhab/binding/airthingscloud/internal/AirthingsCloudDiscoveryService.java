@@ -1,5 +1,5 @@
-/**
- * Copyright (c) 2010-2023 Contributors to the openHAB project
+/*
+ * Copyright (c) 2010-2026 Contributors to the openHAB project
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information.
@@ -11,6 +11,8 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 package org.openhab.binding.airthingscloud.internal;
+
+import java.time.Instant;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -102,7 +104,7 @@ public class AirthingsCloudDiscoveryService extends AbstractDiscoveryService
         super.deactivate();
         var bridgeHandler = this.bridgeHandler;
         if (bridgeHandler != null) {
-            removeOlderResults(System.currentTimeMillis(), bridgeHandler.getThing().getUID());
+            removeOlderResults(Instant.now(), bridgeHandler.getThing().getUID());
         }
     }
 
