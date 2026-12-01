@@ -264,9 +264,30 @@ public class AirthingsCloudConnectionHandler extends BaseBridgeHandler {
     }
 
     /*
-     * All Jetty client API usage is kept in this method.
+     * Sends the GET and retries once when the connection fails with an I/O error. Such errors are
+     * typically caused by a pooled keep-alive connection that the server already closed between polls.
+     * Timeouts are not retried.
      */
     private ContentResponse sendGet(String path, String token) throws AirthingsCloudException {
+        try {
+            return doSendGet(path, token);
+        } catch (ExecutionException e) {
+            if (!(e.getCause() instanceof IOException)) {
+                throw new AirthingsCloudException("Request failed: " + e.getMessage(), e);
+            }
+            logger.debug("Connection error for {}{} ({}), retrying once", API_URL, path, e.getMessage());
+            try {
+                return doSendGet(path, token);
+            } catch (ExecutionException e2) {
+                throw new AirthingsCloudException("Request failed: " + e2.getMessage(), e2);
+            }
+        }
+    }
+
+    /*
+     * All Jetty client API usage is kept in this method.
+     */
+    private ContentResponse doSendGet(String path, String token) throws AirthingsCloudException, ExecutionException {
         try {
             return httpClient.newRequest(API_URL + path).method(HttpMethod.GET)
                     .header(HttpHeader.AUTHORIZATION, BEARER + token).header(HttpHeader.ACCEPT, "application/json")
@@ -274,8 +295,8 @@ public class AirthingsCloudConnectionHandler extends BaseBridgeHandler {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new AirthingsCloudException("Request interrupted", e);
-        } catch (TimeoutException | ExecutionException e) {
-            throw new AirthingsCloudException("Request failed: " + e.getMessage(), e);
+        } catch (TimeoutException e) {
+            throw new AirthingsCloudException("Request timed out: " + e.getMessage(), e);
         }
     }
 
