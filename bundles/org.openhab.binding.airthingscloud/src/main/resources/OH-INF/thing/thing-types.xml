@@ -60,25 +60,25 @@
 		</config-description>
 	</thing-type>
 	<channel-type id="battery">
-		<item-type>Number:Dimensionless</item-type>
+		<item-type unitHint="%">Number:Dimensionless</item-type>
 		<label>Battery</label>
 		<description>Battery level</description>
 		<state readOnly="true" pattern="%.1f %unit%"/>
 	</channel-type>
 	<channel-type id="pm1">
-		<item-type>Number:Density</item-type>
+		<item-type unitHint="µg/m³">Number:Density</item-type>
 		<label>PM1</label>
 		<description>PM1 level, µg/m&#179;</description>
 		<state readOnly="true" pattern="%.1f %unit%"/>
 	</channel-type>
 	<channel-type id="pm25">
-		<item-type>Number:Density</item-type>
+		<item-type unitHint="µg/m³">Number:Density</item-type>
 		<label>PM25</label>
 		<description>PM2.5 level, µg/m&#179;</description>
 		<state readOnly="true" pattern="%.1f %unit%"/>
 	</channel-type>
 	<channel-type id="humidity">
-		<item-type>Number:Dimensionless</item-type>
+		<item-type unitHint="%">Number:Dimensionless</item-type>
 		<label>Humidity</label>
 		<description>Humidity level</description>
 		<state readOnly="true" pattern="%.1f %%"/>
@@ -96,13 +96,13 @@
 		<state readOnly="true" pattern="%.0f %unit%"/>
 	</channel-type>
 	<channel-type id="co2">
-		<item-type>Number:Dimensionless</item-type>
+		<item-type unitHint="ppm">Number:Dimensionless</item-type>
 		<label>CO₂ Level</label>
 		<description>Carbon dioxide level</description>
 		<state readOnly="true" pattern="%.0f %unit%"/>
 	</channel-type>
 	<channel-type id="voc">
-		<item-type>Number:Dimensionless</item-type>
+		<item-type unitHint="ppb">Number:Dimensionless</item-type>
 		<label>TVOC Level</label>
 		<description>Total volatile organic compounds</description>
 		<state readOnly="true" pattern="%.0f %unit%"/>
